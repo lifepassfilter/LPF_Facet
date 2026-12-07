@@ -142,11 +142,24 @@ juce::AudioProcessorValueTreeState::ParameterLayout FacetProcessor::createLayout
     return { p.begin(), p.end() };
 }
 
+// VST3 cannot describe a bus of "N discrete channels" (JUCE has no VST3 speaker
+// arrangement for it), so a host such as Reaper falls back to stereo. An Ambisonics bus
+// of the same size (or the next size up) is describable and gives the host plain
+// channels 1..N, in order. AU and the standalone app keep plain discrete channels.
+static juce::AudioChannelSet defaultOutputBus (int channels)
+{
+    if (juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_VST3)
+        for (int order = 1; order <= 7; ++order)
+            if ((order + 1) * (order + 1) >= channels)
+                return juce::AudioChannelSet::ambisonic (order);
+    return juce::AudioChannelSet::discreteChannels (channels);
+}
+
 //==============================================================================
 FacetProcessor::FacetProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::discreteChannels (kMaxOut), true)),
+                          .withOutput ("Output", defaultOutputBus (kMaxOut), true)),
       apvts (*this, nullptr, "FACET", createLayout())
 {
     formatManager.registerBasicFormats();
