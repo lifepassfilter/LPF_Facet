@@ -172,6 +172,10 @@ bool FacetProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
     // any output width from 1 to 16 channels; the format uses what the track has
     const auto out = layouts.getMainOutputChannelSet();
     if (out.isDisabled() || out.size() > kMaxOut) return false;
+    // VST3: keep the full-width bus. Reaper asks for stereo when the plugin is inserted; if we
+    // accepted, the plugin would stay at 2 outputs. Refusing keeps the default bus, and the
+    // host routes outputs 1..N to the track channels.
+    if (wrapperType == wrapperType_VST3 && out != defaultOutputBus (kMaxOut)) return false;
     const auto in = layouts.getMainInputChannelSet();
     return in.isDisabled() || in == juce::AudioChannelSet::stereo() || in == juce::AudioChannelSet::mono();
 }
